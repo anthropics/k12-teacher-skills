@@ -110,7 +110,7 @@ def render_block(blk: dict, theme: Theme) -> str:
     if t in ("list", "checklist"):
         cls = ' class="check"' if t == "checklist" else ""
         tag = "ol" if blk.get("ordered") else "ul"
-        items = "".join(f"<li>{md(item_text(i))}</li>" for i in blk.get("items", []))
+        items = "".join(f"<li>{md(item_text(i))}</li>" for i in (blk.get("items") or []))
         head = (f"<p class=\"listlabel\"><b>{md(label_text(blk))}</b></p>"
                 if blk.get("label") else "")
         return f"{head}<{tag}{cls}>{items}</{tag}>"
@@ -128,7 +128,7 @@ def render_block(blk: dict, theme: Theme) -> str:
         return f"<div class=\"co {klass}\">{head}{body}</div>"
     if t == "cards":
         items = [c if isinstance(c, dict) else {"title": str(c), "text": ""}
-                 for c in blk.get("items", [])]
+                 for c in (blk.get("items") or [])]
         cards = "".join(
             "<div class=\"card\">"
             f"<div class=\"card-title\">{md(c.get('title', ''))}</div>"

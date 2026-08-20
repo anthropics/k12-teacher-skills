@@ -52,7 +52,16 @@ def _hex_rgb(hex_str: str) -> RGBColor:
 
 
 def setup_styles(doc, theme: Theme):
-    body = float(theme.raw.get("body_size", 10.5))
+    # Theme sizes are model-authored; a non-numeric value must not take the whole
+    # docx run down. The html twin guards the same values in css().
+    try:
+        body = float(theme.raw.get("body_size", 10.5))
+    except (TypeError, ValueError):
+        body = 10.5
+    try:
+        title_size = float(theme.raw.get("title_size", 22))
+    except (TypeError, ValueError):
+        title_size = 22
     s = doc.styles
     s["Normal"].font.name = "Helvetica"
     s["Normal"].font.size = Pt(body)
@@ -62,7 +71,7 @@ def setup_styles(doc, theme: Theme):
     s["Normal"].paragraph_format.space_after = Pt(8)
     for name, size, bold, color, before, after in [
         ("LC Eyebrow", 9, True, theme.safe("primary"), 0, 2),
-        ("LC Title", float(theme.raw.get("title_size", 22)), True, theme.safe("text"), 2, 2),
+        ("LC Title", title_size, True, theme.safe("text"), 2, 2),
         ("LC Meta", 9, False, theme.safe("muted"), 0, 12),
         ("LC H1", 14, True, theme.safe("text"), 18, 8),
         ("LC H2", 12, True, theme.safe("primary"), 12, 4),
@@ -270,7 +279,7 @@ def _emit_list(doc, blk, theme, *, checklist=False):
     ordered = bool(blk.get("ordered"))
     style = "List Number" if ordered else "List Bullet"
     paras = []
-    for item in blk.get("items", []):
+    for item in (blk.get("items") or []):
         p = doc.add_paragraph(style=style)
         if checklist:
             p.add_run("☐  ")

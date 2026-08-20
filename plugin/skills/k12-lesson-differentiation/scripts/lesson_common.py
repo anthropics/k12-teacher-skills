@@ -147,7 +147,7 @@ def _repair_pipe_tables(blk: dict) -> list[dict]:
         # A pipe table inside a bullet item: split the list around it and lift the table out.
         out: list[dict] = []
         cur: list = []
-        for item in blk.get("items", []):
+        for item in (blk.get("items") or []):
             if isinstance(item, str) and _INLINE_SEP.search(item):
                 pieces = _repair_pipe_tables({"type": "paragraph", "text": item})
                 if any(p.get("type") == "table" for p in pieces):
