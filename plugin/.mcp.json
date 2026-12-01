@@ -7,6 +7,7 @@
     "Diffit": { "type": "http", "url": "https://api.diffit.me/mcp" },
     "Eedi": { "type": "http", "url": "https://teacher-tools.eedi.ai/mcp" },
     "MagicSchool": { "type": "http", "url": "https://app.magicschool.ai/api/mcp" },
+    "Quizlet": { "type": "http", "url": "https://api.quizlet.com/v4/partner/v1/claude/mcp" },
     "Snorkl": { "type": "http", "url": "https://api.snorkl.app/mcp" },
     "TeachFX": { "type": "http", "url": "https://api.teachfx.com/mcp" }
   }
