@@ -23,6 +23,9 @@ import re
 
 _PIPE_LINE = re.compile(r"[^|\n]*\|[^|\n]+\|")            # a line with >=2 pipe chars
 _SEP_LINE = re.compile(r"^\s*\|?[\s:|\-]+\|?\s*$")        # |---|:---| separator row
+# Absolute value and conditional probability use '|' too ("|-8| = ____", "P(A|B)"), so a run with
+# no separator row is a table only where each row has a space-padded pipe at both ends.
+_BOXED_ROW = re.compile(r"^\s*\|\s.*\s\|\s*$")             # | a | b |
 UNKNOWN_SYMBOL = "■"
 _UNKNOWN_DEFINED = re.compile(
     r"(use|using|write|stands for|symbol|means)[^.]{0,50}■"
@@ -201,6 +204,10 @@ def _repair_pipe_tables(blk: dict) -> list[dict]:
             j = i
             while j < len(lines) and (_PIPE_LINE.search(lines[j]) or _SEP_LINE.match(lines[j])):
                 j += 1
+            if not any(_SEP_LINE.match(ln) and "|" in ln and "-" in ln for ln in lines[i:j]):
+                j = i
+                while j < len(lines) and _BOXED_ROW.match(lines[j]):
+                    j += 1
             if sum(1 for k in range(i, j) if not _SEP_LINE.match(lines[k])) >= 2:
                 flush()
                 rows = _parse_pipe_rows(lines[i:j])
