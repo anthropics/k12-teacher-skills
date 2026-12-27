@@ -30,7 +30,7 @@ from lesson_common import (  # noqa: E402
 
 try:
     from docx import Document
-    from docx.shared import Pt, RGBColor, Inches
+    from docx.shared import Emu, Pt, RGBColor, Inches
     from docx.enum.text import WD_TAB_ALIGNMENT, WD_BREAK, WD_ALIGN_PARAGRAPH
     from docx.enum.table import WD_ROW_HEIGHT_RULE
     from docx.oxml.ns import qn
@@ -521,20 +521,37 @@ def _emit_number_line(doc, blk, theme):
                 para.paragraph_format.keep_with_next = True
     r = 0
     if marks:
-        # A mark row above the line: label + ▼ centered over the nearest segment boundary.
-        mark_row = tbl.rows[0]
-        if single_segment:
-            mark_row.cells[0].merge(mark_row.cells[1])
-        for v, lab in marks:
-            seg = 0 if single_segment else min(ticks - 1, max(0, int(round((v - lo_f) / span * ticks))))
-            p = mark_row.cells[seg].paragraphs[0]
-            if lab:
-                r_lab = p.add_run(str(lab) + " ")
-                r_lab.bold = True
-                r_lab.font.size = Pt(8.5)
-            p.add_run("▼").bold = True
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        # Center marks on the same fraction of the line as in HTML, regardless of tick count.
+        cells = tbl.rows[0].cells
+        cell = cells[0].merge(cells[-1])
+        margins = OxmlElement("w:tcMar")
+        for side in ("left", "right"):
+            edge = OxmlElement(f"w:{side}")
+            edge.set(qn("w:w"), "0")
+            edge.set(qn("w:type"), "dxa")
+            margins.append(edge)
+        cell._tc.get_or_add_tcPr().append(margins)
+        positions = sorted(((v - lo_f) / span, lab or "") for v, lab in marks)
+        # Keep the glyph inside the line at either end. Labels get their own
+        # paragraph so their width cannot shift the center of the arrow.
+        pad = Pt(6)
+        offsets = [Emu(max(pad, min(cell.width - pad, round(cell.width * f))))
+                   for f, _ in positions]
+        p = cell.paragraphs[0]
+        labels = [lab for _, lab in positions]
+        if any(labels):
+            for offset, label in zip(offsets, labels):
+                p.paragraph_format.tab_stops.add_tab_stop(offset, WD_TAB_ALIGNMENT.CENTER)
+                run = p.add_run("\t" + label)
+                run.bold = True
+                run.font.size = Pt(8.5)
             p.paragraph_format.space_after = Pt(0)
+            p = cell.add_paragraph()
+        p.paragraph_format.keep_with_next = True
+        p.paragraph_format.space_after = Pt(0)
+        for offset in offsets:
+            p.paragraph_format.tab_stops.add_tab_stop(offset, WD_TAB_ALIGNMENT.CENTER)
+            p.add_run("\t▼").bold = True
         r = 1
     # The line row: bottom borders draw the bar, left/right borders draw the end
     # ticks — omitted for a blank line, which shows only the bar and its labels.
